@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salary to Savings Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: one reading column, 760px. Sliders at the top drive every figure below. */
+  --paper: #f2f6f5; --panel: #ffffff; --ink: #13242a; --muted: #566970; --line: #d3dcda; --grid: #e7edeb;
+  --buffer: #2f6fb3; --growth: #0b8a6a; --paid: #8b9aa0;
+  --font-display: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f181c; --panel: #162127; --ink: #e6eeec; --muted: #9db0b5; --line: #2b3b42; --grid: #223138;
+    --buffer: #5590d2; --growth: #2aa884; --paid: #74868c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f181c; --panel: #162127; --ink: #e6eeec; --muted: #9db0b5; --line: #2b3b42; --grid: #223138;
+  --buffer: #5590d2; --growth: #2aa884; --paid: #74868c; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.55; }
+main { max-width: 760px; margin: 0 auto; padding: 36px 20px 64px; display: flex; flex-direction: column; gap: 44px; }
+header { display: flex; flex-direction: column; gap: 10px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.9rem, 6vw, 2.7rem); font-weight: 800; line-height: 1.1; }
+h2 { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+p { margin: 0; max-width: 65ch; }
+.lede { font-size: 1.12rem; color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 14px; }
+.step { font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px 24px; }
+.control { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.control label { font-size: 0.92rem; color: var(--muted); }
+.control output { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--growth); margin: 2px 0 0; }
+input[type="range"]:focus-visible, svg:focus-visible, .scroll:focus-visible { outline: 2px solid var(--buffer); outline-offset: 3px; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+figcaption { font-size: 0.95rem; color: var(--muted); max-width: 65ch; }
+.flow svg { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto; color: var(--ink); }
+.flow text { font-family: var(--font-body); }
+.chart { position: relative; min-height: 220px; }
+.chart svg { display: block; overflow: visible; }
+.chart text { font-family: var(--font-body); font-size: 13px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.pair h3 { font-family: var(--font-body); font-size: 0.95rem; font-weight: 600; margin: 0 0 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.92rem; color: var(--muted); }
+.key { display: inline-block; vertical-align: middle; margin-right: 7px; }
+.key.line { width: 18px; height: 3px; border-radius: 2px; }
+.key.box { width: 12px; height: 12px; border-radius: 3px; }
+.tip { position: absolute; pointer-events: none; z-index: 2; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.14); padding: 7px 10px; font-size: 0.86rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tip[hidden] { display: none; }
+.tip .head { color: var(--muted); margin-bottom: 2px; }
+.tip .row { display: flex; align-items: center; gap: 7px; }
+.tip .row strong { font-weight: 600; }
+.tip .row span.name { color: var(--muted); }
+.steps3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; counter-reset: s; list-style: none; margin: 0; padding: 0; }
+.steps3 li { counter-increment: s; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-size: 0.98rem; }
+.steps3 li::before { content: counter(s); display: block; font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; color: var(--growth); margin-bottom: 4px; }
+.steps3 b { display: block; font-weight: 600; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
+th { text-align: right; font-weight: 600; color: var(--muted); padding: 7px 0 7px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { text-align: right; padding: 7px 0 7px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+tr:last-child td { border-bottom: 0; }
+.receipt td:first-child { white-space: normal; }
+.receipt td:last-child { font-weight: 600; }
+@media (max-width: 480px) { table { font-size: 0.9rem; } th, td { padding-left: 10px; } }
+ul.plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; max-width: 65ch; }
+.fine { font-size: 0.88rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Where your salary goes, and how it grows</h1>
+  <p class="lede">Each month <span class="num">33,000 kr</span> arrives. The day after, <span class="num" data-out="monthly">5,000 kr</span> is moved aside automatically. This page follows that money.</p>
+</header>
+
+<section aria-labelledby="h-try">
+  <h2 id="h-try">Try your own numbers</h2>
+  <div class="panel controls">
+    <div class="control"><label for="in-monthly">Saved each month</label><output id="out-monthly" for="in-monthly">5,000 kr</output><input id="in-monthly" type="range" min="1000" max="10000" step="500" value="5000"></div>
+    <div class="control"><label for="in-saved">Already saved today</label><output id="out-saved" for="in-saved">0 kr</output><input id="in-saved" type="range" min="0" max="60000" step="5000" value="0"></div>
+    <div class="control"><label for="in-rate">Yearly return on funds</label><output id="out-rate" for="in-rate">7%</output><input id="in-rate" type="range" min="3" max="10" step="0.5" value="7"></div>
+  </div>
+  <p class="fine">Every figure below follows these three sliders. The 7% is the long-run average for stock markets, not a promise for any one year.</p>
+</section>
+
+<section aria-labelledby="h-flow">
+  <div class="step">Step 1</div>
+  <h2 id="h-flow">Payday: the money is split before you can spend it</h2>
+  <figure class="flow">
+    <svg viewBox="0 0 440 430" role="img" aria-label="Flow of one month's salary: from the salary account, most stays for living costs, one part goes to the buffer account at Resurs, and one part goes to the ISK at SEB, where it is split between three index funds.">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <rect x="110" y="8" width="220" height="62" rx="9" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <text x="220" y="33" text-anchor="middle" font-size="13">Salary lands at SEB</text>
+      <text x="220" y="56" text-anchor="middle" font-size="17" font-weight="700">33,000 kr</text>
+      <path d="M220,70 V104 H72 V146" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+      <path d="M220,70 V146" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+      <path d="M220,70 V104 H368 V146" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="64" y="130" text-anchor="end" font-size="12" style="fill:var(--muted)">what is left</text>
+      <text x="230" y="96" font-size="12" style="fill:var(--muted)">automatic, day after payday</text>
+      <rect x="8" y="150" width="128" height="92" rx="9" style="fill:var(--paid);fill-opacity:0.12;stroke:var(--paid)" stroke-width="1.5"/>
+      <text x="72" y="174" text-anchor="middle" font-size="13">Stays for living</text>
+      <text x="72" y="199" text-anchor="middle" font-size="16" font-weight="700" id="fl-living">28,000 kr</text>
+      <text x="72" y="222" text-anchor="middle" font-size="12" style="fill:var(--muted)">rent, food, bills</text>
+      <rect x="156" y="150" width="128" height="92" rx="9" style="fill:var(--buffer);fill-opacity:0.12;stroke:var(--buffer)" stroke-width="1.5"/>
+      <text x="220" y="174" text-anchor="middle" font-size="13">Buffer at Resurs</text>
+      <text x="220" y="199" text-anchor="middle" font-size="16" font-weight="700" id="fl-buffer">5,000 kr</text>
+      <text x="220" y="222" text-anchor="middle" font-size="12" style="fill:var(--muted)">2.55% interest</text>
+      <rect x="304" y="150" width="128" height="92" rx="9" style="fill:var(--growth);fill-opacity:0.12;stroke:var(--growth)" stroke-width="1.5"/>
+      <text x="368" y="174" text-anchor="middle" font-size="13">ISK at SEB</text>
+      <text x="368" y="199" text-anchor="middle" font-size="16" font-weight="700" id="fl-isk">0 kr</text>
+      <text x="368" y="222" text-anchor="middle" font-size="12" style="fill:var(--muted)">buys index funds</text>
+      <path d="M368,242 V282 H72 V326" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+      <path d="M368,242 V282 H220 V326" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+      <path d="M368,242 V326" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="84" y="304" font-size="12" style="fill:var(--muted)">60%</text>
+      <text x="232" y="304" font-size="12" style="fill:var(--muted)">25%</text>
+      <text x="380" y="304" font-size="12" style="fill:var(--muted)">15%</text>
+      <rect x="8" y="330" width="128" height="76" rx="9" style="fill:var(--growth);fill-opacity:0.12;stroke:var(--growth)" stroke-width="1.5"/>
+      <text x="72" y="356" text-anchor="middle" font-size="13">Global or US fund</text>
+      <text x="72" y="383" text-anchor="middle" font-size="16" font-weight="700" id="fl-us">0 kr</text>
+      <rect x="156" y="330" width="128" height="76" rx="9" style="fill:var(--growth);fill-opacity:0.12;stroke:var(--growth)" stroke-width="1.5"/>
+      <text x="220" y="356" text-anchor="middle" font-size="13">Sweden fund</text>
+      <text x="220" y="383" text-anchor="middle" font-size="16" font-weight="700" id="fl-se">0 kr</text>
+      <rect x="304" y="330" width="128" height="76" rx="9" style="fill:var(--growth);fill-opacity:0.12;stroke:var(--growth)" stroke-width="1.5"/>
+      <text x="368" y="356" text-anchor="middle" font-size="13">India fund</text>
+      <text x="368" y="383" text-anchor="middle" font-size="16" font-weight="700" id="fl-in">0 kr</text>
+    </svg>
+    <figcaption id="cap-flow">The first month of the plan.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="h-plan">
+  <div class="step">Step 2</div>
+  <h2 id="h-plan">The first two years: buffer first, then funds</h2>
+  <p>The buffer is filled in two stages so that an unexpected bill never forces you to sell funds. Once it holds <span class="num">60,000 kr</span>, everything goes to the funds.</p>
+  <figure>
+    <div class="legend"><span><span class="key box" style="background:var(--buffer)"></span>To the buffer</span><span><span class="key box" style="background:var(--growth)"></span>To the funds</span></div>
+    <div class="chart panel" id="chart-plan"></div>
+    <figcaption id="cap-plan"></figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="h-buffer">
+  <div class="step">Step 3</div>
+  <h2 id="h-buffer">The buffer grows by interest: slow, and it never falls</h2>
+  <p>Resurs lends your money to others and pays you <span class="num">2.55%</span> a year for it. One year with a full buffer looks like this.</p>
+  <div class="panel scroll" tabindex="0">
+    <table class="receipt">
+      <tbody>
+        <tr><td>Buffer balance</td><td>60,000 kr</td></tr>
+        <tr><td>Interest for the year at 2.55%</td><td>+1,530 kr</td></tr>
+        <tr><td>Tax, 30% of the interest, taken by the bank</td><td>-459 kr</td></tr>
+        <tr><td>What you keep</td><td>+1,071 kr</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="fine">That roughly keeps pace with rising prices. The buffer's job is to be there when you need it, not to make you richer.</p>
+</section>
+
+<section aria-labelledby="h-funds">
+  <div class="step">Step 4</div>
+  <h2 id="h-funds">The funds grow because you own pieces of companies</h2>
+  <ol class="steps3">
+    <li><b>You buy units</b>Each month your money buys units in a fund at that day's price.</li>
+    <li><b>The fund owns companies</b>One global index fund holds shares in over a thousand companies.</li>
+    <li><b>Profits lift the price</b>Companies earn profits and pay dividends. The fund reinvests them, and each unit becomes worth more.</li>
+  </ol>
+  <p>Growth then earns its own growth. That is compounding, and it is why the gap between the two lines below widens every year.</p>
+  <figure>
+    <div class="legend"><span><span class="key line" style="background:var(--growth)"></span>What the account is worth</span><span><span class="key line" style="background:var(--paid)"></span>What you paid in</span></div>
+    <div class="chart panel" id="chart-compound"></div>
+    <figcaption id="cap-compound"></figcaption>
+  </figure>
+  <div class="panel scroll" tabindex="0">
+    <table id="tbl-compound">
+      <thead><tr><th>After</th><th>Paid in</th><th>Worth</th><th>Growth share</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-dip">
+  <div class="step">Step 5</div>
+  <h2 id="h-dip">Why falling prices help a monthly saver</h2>
+  <p>You pay in the same amount every month. When the price of a unit falls, that amount buys more units. A six-month example:</p>
+  <figure>
+    <div class="pair">
+      <div><h3>Price of one unit, kr</h3><div class="chart panel" id="chart-price" style="min-height:170px"></div></div>
+      <div><h3>Units your payment buys</h3><div class="chart panel" id="chart-units" style="min-height:170px"></div></div>
+    </div>
+    <figcaption id="cap-dip"></figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="h-real">
+  <div class="step">Step 6</div>
+  <h2 id="h-real">The real path was bumpy, and it still got there</h2>
+  <p>This is the same plan run on real market history from January 2007: 60% US, 25% Sweden, 15% India, in kronor, after fund fees. It started just before the 2008 crash.</p>
+  <figure>
+    <div class="legend"><span><span class="key line" style="background:var(--growth)"></span>What the account was worth</span><span><span class="key line" style="background:var(--paid)"></span>What had been paid in</span></div>
+    <div class="pair">
+      <div><h3>The first four years, zoomed in</h3><div class="chart panel" id="chart-early"></div></div>
+      <div><h3>All twenty years</h3><div class="chart panel" id="chart-history"></div></div>
+    </div>
+    <figcaption id="cap-real"></figcaption>
+  </figure>
+  <p class="fine">Those twenty years were unusually good for US shares, and the weaker krona added about 1.7 points a year. Plan with the slider at 6 to 8%, not with this history.</p>
+</section>
+
+<section aria-labelledby="h-keep">
+  <h2 id="h-keep">Three things to hold on to</h2>
+  <ul class="plain">
+    <li>Set the two transfers for the day after payday, so saving happens before spending.</li>
+    <li>Do not stop paying in when markets fall. Those months buy the most units.</li>
+    <li>Pay surprises from the buffer, never by selling funds in a bad year.</li>
+  </ul>
+</section>
+</main>

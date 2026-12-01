@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salary to Savings Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: one reading column, 760px. Sliders at the top drive every figure below. */
+  --paper: #f2f6f5; --panel: #ffffff; --ink: #13242a; --muted: #566970; --line: #d3dcda; --grid: #e7edeb;
+  --buffer: #2f6fb3; --growth: #0b8a6a; --paid: #8b9aa0;
+  --font-display: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f181c; --panel: #162127; --ink: #e6eeec; --muted: #9db0b5; --line: #2b3b42; --grid: #223138;
+    --buffer: #5590d2; --growth: #2aa884; --paid: #74868c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f181c; --panel: #162127; --ink: #e6eeec; --muted: #9db0b5; --line: #2b3b42; --grid: #223138;
+  --buffer: #5590d2; --growth: #2aa884; --paid: #74868c; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.55; }
+main { max-width: 760px; margin: 0 auto; padding: 36px 20px 64px; display: flex; flex-direction: column; gap: 44px; }
+header { display: flex; flex-direction: column; gap: 10px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.9rem, 6vw, 2.7rem); font-weight: 800; line-height: 1.1; }
+h2 { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+p { margin: 0; max-width: 65ch; }
+.lede { font-size: 1.12rem; color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 14px; }
+.step { font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px 24px; }
+.control { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.control label { font-size: 0.92rem; color: var(--muted); }
+.control output { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--growth); margin: 2px 0 0; }
+input[type="range"]:focus-visible, svg:focus-visible, .scroll:focus-visible { outline: 2px solid var(--buffer); outline-offset: 3px; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+figcaption { font-size: 0.95rem; color: var(--muted); max-width: 65ch; }
+.flow svg { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto; color: var(--ink); }
+.flow text { font-family: var(--font-body); }
+.chart { position: relative; min-height: 220px; }
+.chart svg { display: block; overflow: visible; }
+.chart text { font-family: var(--font-body); font-size: 13px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.pair h3 { font-family: var(--font-body); font-size: 0.95rem; font-weight: 600; margin: 0 0 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.92rem; color: var(--muted); }
+.key { display: inline-block; vertical-align: middle; margin-right: 7px; }
+.key.line { width: 18px; height: 3px; border-radius: 2px; }
+.key.box { width: 12px; height: 12px; border-radius: 3px; }
+.tip { position: absolute; pointer-events: none; z-index: 2; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.14); padding: 7px 10px; font-size: 0.86rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tip[hidden] { display: none; }
+.tip .head { color: var(--muted); margin-bottom: 2px; }
+.tip .row { display: flex; align-items: center; gap: 7px; }
+.tip .row strong { font-weight: 600; }
+.tip .row span.name { color: var(--muted); }
+.steps3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; counter-reset: s; list-style: none; margin: 0; padding: 0; }
+.steps3 li { counter-increment: s; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-size: 0.98rem; }
+.steps3 li::before { content: counter(s); display: block; font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; color: var(--growth); margin-bottom: 4px; }
+.steps3 b { display: block; font-weight: 600; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
+th { text-align: right; font-weight: 600; color: var(--muted); padding: 7px 0 7px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { text-align: right; padding: 7px 0 7px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+tr:last-child td { border-bottom: 0; }
+.receipt td:first-child { white-space: normal; }
+.receipt td:last-child { font-weight: 600; }
+@media (max-width: 480px) { table { font-size: 0.9rem; } th, td { padding-left: 10px; } }
+ul.plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; max-width: 65ch; }
+.fine { font-size: 0.88rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Where your salary goes, and how it grows</h1>
+  <p class="lede">Each month <span class="num">33,000 kr</span> arrives. The day after, <span class="num" data-out="monthly">5,000 kr</span> is moved aside automatically. This page follows that money.</p>
+</header>
+
+<section aria-labelledby="h-try">
+  <h2 id="h-try">Try your own numbers</h2>
+  <div class="panel controls">
+    <div class="control"><label for="in-monthly">Saved each month</label><output id="out-monthly" for="in-monthly">5,000 kr</output><input id="in-monthly" type="range" min="1000" max="10000" step="500" value="5000"></div>
+    <div class="control"><label for="in-saved">Already saved today</label><output id="out-saved" for="in-saved">0 kr</output><input id="in-saved" type="range" min="0" max="60000" step="5000" value="0"></div>
+    <div class="control"><label for="in-rate">Yearly return on funds</label><output id="out-rate" for="in-rate">7%</output><input id="in-rate" type="range" min="3" max="10" step="0.5" value="7"></div>
+  </div>
+  <p class="fine">Every figure below follows these three sliders. The 7% is the long-run average for stock markets, not a promise for any one year.</p>
+</section>
+
+<section aria-labelledby="h-flow">
+  <div class="step">Step 1</div>
+  <h2 id="h-flow">Payday: the money is split before you can spend it</h2>
+  <figure class="flow">
+    <svg viewBox="0 0 440 430" role="img" aria-label="Flow of one month's salary: from the salary account, most stays for living costs, one part goes to the buffer account at Resurs, and one part goes to the ISK at SEB, where it is split between three index funds.">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+      <rect x="110" y="8" width="220" height="62" rx="9" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <text x="220" y="33" text-anchor="middle" font-size="13">Salary lands at SEB</text>
+      <text x="220" y="56" text-anchor="middle" font-size="17" font-weight="700">33,000 kr</text>
+      <path d="M220,70 V104 H72 V146" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+      <path d="M220,70 V146" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+      <path d="M220,70 V104 H368 V146" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="64" y="130" text-anchor="end" font-size="12" style="fill:var(--muted)">what is left</text>
+      <text x="230" y="96" font-size="12" style="fill:var(--muted)">automatic, day after payday</text>
+      <rect x="8" y="150" width="128" height="92" rx="9" style="fill:var(--paid);fill-opacity:0.12;stroke:var(--paid)" stroke-width="1.5"/>
+      <text x="72" y="174" text-anchor="middle" font-size="13">Stays for living</text>
+      <text x="72" y="199" text-anchor="middle" font-size="16" font-weight="700" id="fl-living">28,000 kr</text>
+      <text x="72" y="222" text-anchor="middle" font-size="12" style="fill:var(--muted)">rent, food, bills</text>
+      <rect x="156" y="150" width="128" height="92" rx="9" style="fill:var(--buffer);fill-opacity:0.12;stroke:var(--buffer)" stroke-width="1.5"/>
+      <text x="220" y="174" text-anchor="middle" font-size="13">Buffer at Resurs</text>
+      <text x="220" y="199" text-anchor="middle" font-size="16" font-weight="700" id="fl-buffer">5,000 kr</text>
+      <text x="220" y="222" text-anchor="middle" font-size="12" style="fill:var(--muted)">2.55% interest</text>
+      <rect x="304" y="150" width="128" height="92" rx="9" style="fill:var(--growth);fill-opacity:0.12;stroke:var(--growth)" stroke-width="1.5"/>
+      <text x="368" y="174" text-anchor="middle" font-size="13">ISK at SEB</text>
+      <text x="368" y="199" text-anchor="middle" font-size="16" font-weight="700" id="fl-isk">0 kr</text>
+      <text x="368" y="222" text-anchor="middle" font-size="12" style="fill:var(--muted)">buys index funds</text>
+      <path d="M368,242 V282 H72 V326" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+      <path d="M368,242 V282 H220 V326" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+      <path d="M368,242 V326" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="84" y="304" font-size="12" style="fill:var(--muted)">60%</text>
+      <text x="232" y="304" font-size="12" style="fill:var(--muted)">25%</text>
+      <text x="380" y="304" font-size="12" style="fill:var(--muted)">15%</text>
+      <rect x="8" y="330" width="128" height="76" rx="9" style="fill:var(--growth);fill-opacity:0.12;stroke:var(--growth)" stroke-width="1.5"/>
+      <text x="72" y="356" text-anchor="middle" font-size="13">Global or US fund</text>
+      <text x="72" y="383" text-anchor="middle" font-size="16" font-weight="700" id="fl-us">0 kr</text>
+      <rect x="156" y="330" width="128" height="76" rx="9" style="fill:var(--growth);fill-opacity:0.12;stroke:var(--growth)" stroke-width="1.5"/>
+      <text x="220" y="356" text-anchor="middle" font-size="13">Sweden fund</text>
+      <text x="220" y="383" text-anchor="middle" font-size="16" font-weight="700" id="fl-se">0 kr</text>
+      <rect x="304" y="330" width="128" height="76" rx="9" style="fill:var(--growth);fill-opacity:0.12;stroke:var(--growth)" stroke-width="1.5"/>
+      <text x="368" y="356" text-anchor="middle" font-size="13">India fund</text>
+      <text x="368" y="383" text-anchor="middle" font-size="16" font-weight="700" id="fl-in">0 kr</text>
+    </svg>
+    <figcaption id="cap-flow">The first month of the plan.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="h-plan">
+  <div class="step">Step 2</div>
+  <h2 id="h-plan">The first two years: buffer first, then funds</h2>
+  <p>The buffer is filled in two stages so that an unexpected bill never forces you to sell funds. Once it holds <span class="num">60,000 kr</span>, everything goes to the funds.</p>
+  <figure>
+    <div class="legend"><span><span class="key box" style="background:var(--buffer)"></span>To the buffer</span><span><span class="key box" style="background:var(--growth)"></span>To the funds</span></div>
+    <div class="chart panel" id="chart-plan"></div>
+    <figcaption id="cap-plan"></figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="h-buffer">
+  <div class="step">Step 3</div>
+  <h2 id="h-buffer">The buffer grows by interest: slow, and it never falls</h2>
+  <p>Resurs lends your money to others and pays you <span class="num">2.55%</span> a year for it. One year with a full buffer looks like this.</p>
+  <div class="panel scroll" tabindex="0">
+    <table class="receipt">
+      <tbody>
+        <tr><td>Buffer balance</td><td>60,000 kr</td></tr>
+        <tr><td>Interest for the year at 2.55%</td><td>+1,530 kr</td></tr>
+        <tr><td>Tax, 30% of the interest, taken by the bank</td><td>-459 kr</td></tr>
+        <tr><td>What you keep</td><td>+1,071 kr</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="fine">That roughly keeps pace with rising prices. The buffer's job is to be there when you need it, not to make you richer.</p>
+</section>
+
+<section aria-labelledby="h-funds">
+  <div class="step">Step 4</div>
+  <h2 id="h-funds">The funds grow because you own pieces of companies</h2>
+  <ol class="steps3">
+    <li><b>You buy units</b>Each month your money buys units in a fund at that day's price.</li>
+    <li><b>The fund owns companies</b>One global index fund holds shares in over a thousand companies.</li>
+    <li><b>Profits lift the price</b>Companies earn profits and pay dividends. The fund reinvests them, and each unit becomes worth more.</li>
+  </ol>
+  <p>Growth then earns its own growth. That is compounding, and it is why the gap between the two lines below widens every year.</p>
+  <figure>
+    <div class="legend"><span><span class="key line" style="background:var(--growth)"></span>What the account is worth</span><span><span class="key line" style="background:var(--paid)"></span>What you paid in</span></div>
+    <div class="chart panel" id="chart-compound"></div>
+    <figcaption id="cap-compound"></figcaption>
+  </figure>
+  <div class="panel scroll" tabindex="0">
+    <table id="tbl-compound">
+      <thead><tr><th>After</th><th>Paid in</th><th>Worth</th><th>Growth share</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-dip">
+  <div class="step">Step 5</div>
+  <h2 id="h-dip">Why falling prices help a monthly saver</h2>
+  <p>You pay in the same amount every month. When the price of a unit falls, that amount buys more units. A six-month example:</p>
+  <figure>
+    <div class="pair">
+      <div><h3>Price of one unit, kr</h3><div class="chart panel" id="chart-price" style="min-height:170px"></div></div>
+      <div><h3>Units your payment buys</h3><div class="chart panel" id="chart-units" style="min-height:170px"></div></div>
+    </div>
+    <figcaption id="cap-dip"></figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="h-real">
+  <div class="step">Step 6</div>
+  <h2 id="h-real">The real path was bumpy, and it still got there</h2>
+  <p>This is the same plan run on real market history from January 2007: 60% US, 25% Sweden, 15% India, in kronor, after fund fees. It started just before the 2008 crash.</p>
+  <figure>
+    <div class="legend"><span><span class="key line" style="background:var(--growth)"></span>What the account was worth</span><span><span class="key line" style="background:var(--paid)"></span>What had been paid in</span></div>
+    <div class="pair">
+      <div><h3>The first four years, zoomed in</h3><div class="chart panel" id="chart-early"></div></div>
+      <div><h3>All twenty years</h3><div class="chart panel" id="chart-history"></div></div>
+    </div>
+    <figcaption id="cap-real"></figcaption>
+  </figure>
+  <p class="fine">Those twenty years were unusually good for US shares, and the weaker krona added about 1.7 points a year. Plan with the slider at 6 to 8%, not with this history.</p>
+</section>
+
+<section aria-labelledby="h-keep">
+  <h2 id="h-keep">Three things to hold on to</h2>
+  <ul class="plain">
+    <li>Set the two transfers for the day after payday, so saving happens before spending.</li>
+    <li>Do not stop paying in when markets fall. Those months buy the most units.</li>
+    <li>Pay surprises from the buffer, never by selling funds in a bad year.</li>
+  </ul>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+const HISTORY = [["2007-01",5167,5000],["2007-02",9848,10000],["2007-03",15208,15000],["2007-04",20746,20000],["2007-05",27228,25000],["2007-06",31446,30000],["2007-07",35549,35000],["2007-08",41366,40000],["2007-09",46066,45000],["2007-10",51884,50000],["2007-11",54427,55000],["2007-12",59955,60000],["2008-01",58775,65000],["2008-02",60836,70000],["2008-03",62711,75000],["2008-04",71530,80000],["2008-05",76457,85000],["2008-06",71956,90000],["2008-07",77664,95000],["2008-08",87797,100000],["2008-09",87735,105000],["2008-10",82938,110000],["2008-11",85218,115000],["2008-12",90967,120000],["2009-01",92878,125000],["2009-02",96013,130000],["2009-03",101114,135000],["2009-04",118460,140000],["2009-05",128487,145000],["2009-06",135762,150000],["2009-07",144942,155000],["2009-08",152555,160000],["2009-09",160609,165000],["2009-10",165716,170000],["2009-11",177082,175000],["2009-12",186967,180000],["2010-01",192256,185000],["2010-02",196283,190000],["2010-03",217652,195000],["2010-04",228601,200000],["2010-05",228090,205000],["2010-06",228011,210000],["2010-07",232611,215000],["2010-08",232864,220000],["2010-09",243936,225000],["2010-10",257077,230000],["2010-11",266125,235000],["2010-12",281305,240000],["2011-01",277326,245000],["2011-02",281991,250000],["2011-03",288473,255000],["2011-04",289829,260000],["2011-05",298354,265000],["2011-06",302471,270000],["2011-07",297960,275000],["2011-08",280676,280000],["2011-09",278607,285000],["2011-10",296992,290000],["2011-11",315366,295000],["2011-12",318946,300000],["2012-01",336158,305000],["2012-02",351967,310000],["2012-03",365961,315000],["2012-04",369216,320000],["2012-05",368977,325000],["2012-06",382913,330000],["2012-07",383305,335000],["2012-08",387788,340000],["2012-09",399379,345000],["2012-10",402713,350000],["2012-11",415883,355000],["2012-12",418859,360000],["2013-01",436354,365000],["2013-02",447779,370000],["2013-03",469811,375000],["2013-04",486537,380000],["2013-05",497851,385000],["2013-06",499033,390000],["2013-07",518715,395000],["2013-08",505440,400000],["2013-09",523234,405000],["2013-10",545974,410000],["2013-11",573209,415000],["2013-12",584269,420000],["2014-01",575433,425000],["2014-02",610018,430000],["2014-03",623526,435000],["2014-04",637699,440000],["2014-05",668514,445000],["2014-06",691100,450000],["2014-07",700259,455000],["2014-08",733592,460000],["2014-09",753392,465000],["2014-10",785734,470000],["2014-11",820830,475000],["2014-12",842468,480000],["2015-01",899283,485000],["2015-02",967264,490000],["2015-03",969775,495000],["2015-04",950360,500000],["2015-05",978735,505000],["2015-06",938399,510000],["2015-07",1003643,515000],["2015-08",925421,520000],["2015-09",899563,525000],["2015-10",981496,530000],["2015-11",1010476,535000],["2015-12",959556,540000],["2016-01",921907,545000],["2016-02",923838,550000],["2016-03",949764,555000],["2016-04",955551,560000],["2016-05",1001314,565000],["2016-06",1016345,570000],["2016-07",1079915,575000],["2016-08",1078890,580000],["2016-09",1091014,585000],["2016-10",1124849,590000],["2016-11",1169898,595000],["2016-12",1188252,600000],["2017-01",1195423,605000],["2017-02",1272387,610000],["2017-03",1278858,615000],["2017-04",1294761,620000],["2017-05",1308548,625000],["2017-06",1280826,630000],["2017-07",1260103,635000],["2017-08",1247516,640000],["2017-09",1296689,645000],["2017-10",1367511,650000],["2017-11",1393724,655000],["2017-12",1393254,660000],["2018-01",1415515,665000],["2018-02",1415306,670000],["2018-03",1407470,675000],["2018-04",1470621,680000],["2018-05",1518841,685000],["2018-06",1560497,690000],["2018-07",1584471,695000],["2018-08",1685974,700000],["2018-09",1641961,705000],["2018-10",1578526,710000],["2018-11",1603097,715000],["2018-12",1482012,720000],["2019-01",1591705,725000],["2019-02",1675432,730000],["2019-03",1726279,735000],["2019-04",1846086,740000],["2019-05",1743452,745000],["2019-06",1811008,750000],["2019-07",1864303,755000],["2019-08",1869356,760000],["2019-09",1925044,765000],["2019-10",1962058,770000],["2019-11",2001067,775000],["2019-12",2026033,780000],["2020-01",2080142,785000],["2020-02",1933390,790000],["2020-03",1719079,795000],["2020-04",1894497,800000],["2020-05",1924507,805000],["2020-06",1942108,810000],["2020-07",1931319,815000],["2020-08",2049558,820000],["2020-09",2070209,825000],["2020-10",2013220,830000],["2020-11",2151226,835000],["2020-12",2165634,840000],["2021-01",2198792,845000],["2021-02",2262420,850000],["2021-03",2481987,855000],["2021-04",2489609,860000],["2021-05",2532407,865000],["2021-06",2627761,870000],["2021-07",2710382,875000],["2021-08",2818646,880000],["2021-09",2752923,885000],["2021-10",2828578,890000],["2021-11",2959142,895000],["2021-12",3095463,900000],["2022-01",3051465,905000],["2022-02",2957170,910000],["2022-03",2969371,915000],["2022-04",2928330,920000],["2022-05",2892127,925000],["2022-06",2761083,930000],["2022-07",3023172,935000],["2022-08",3021621,940000],["2022-09",2879997,945000],["2022-10",3058788,950000],["2022-11",3158743,955000],["2022-12",2958682,960000],["2023-01",3117612,965000],["2023-02",3063663,970000],["2023-03",3143744,975000],["2023-04",3200462,980000],["2023-05",3354569,985000],["2023-06",3551144,990000],["2023-07",3542585,995000],["2023-08",3555626,1000000],["2023-09",3460110,1005000],["2023-10",3442382,1010000],["2023-11",3505092,1015000],["2023-12",3594038,1020000],["2024-01",3758863,1025000],["2024-02",3923010,1030000],["2024-03",4169623,1035000],["2024-04",4117276,1040000],["2024-05",4194443,1045000],["2024-06",4335012,1050000],["2024-07",4453298,1055000],["2024-08",4339168,1060000],["2024-09",4384185,1065000],["2024-10",4524486,1070000],["2024-11",4811169,1075000],["2024-12",4734129,1080000],["2025-01",4904512,1085000],["2025-02",4744670,1090000],["2025-03",4244215,1095000],["2025-04",4114418,1100000],["2025-05",4298938,1105000],["2025-06",4458535,1110000],["2025-07",4631148,1115000],["2025-08",4595331,1120000],["2025-09",4705233,1125000],["2025-10",4833568,1130000],["2025-11",4868597,1135000],["2025-12",4758979,1140000],["2026-01",4633966,1145000],["2026-02",4777330,1150000],["2026-03",4706326,1155000],["2026-04",5018984,1160000],["2026-05",5196822,1165000],["2026-06",5405812,1170000],["2026-07",5356571,1175000],["2026-08",5525455,1180000],["2026-09",5650540,1185000],["2026-10",5584621,1190000],["2026-11",5737654,1195000],["2026-12",5804304,1200000]];
+const SALARY = 33000, STAGE1 = 25000, FULL = 60000, SPLIT = [0.60, 0.25, 0.15];
+const $ = (id) => document.getElementById(id);
+const kr = (v) => Math.round(v).toLocaleString('en-US') + ' kr';
+const num = (v, d = 0) => v.toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
+const compact = (v) => (v === 0 ? '0' : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(Number.isInteger(v / 1e6) ? 0 : 1) + 'M' : Math.round(v / 1000) + 'k');
+const V = (name) => `var(--${name})`;
+const pct = (rate) => { const p = Math.round(rate * 1000) / 10; return num(p, p % 1 ? 1 : 0) + '%'; };
+const state = () => ({monthly: +$('in-monthly').value, saved: +$('in-saved').value, rate: +$('in-rate').value / 100});
+
+// ---- the staged plan: all to the buffer until 25,000, then half and half until 60,000, then all to funds
+function plan(monthly, saved, months) {
+  let buffer = saved; const out = [];
+  for (let m = 1; m <= months; m++) {
+    const stage = buffer < STAGE1 ? 1 : buffer < FULL ? 2 : 3;
+    const toBuffer = stage === 1 ? Math.min(monthly, FULL - buffer) : stage === 2 ? Math.min(monthly / 2, FULL - buffer) : 0;
+    buffer += toBuffer;
+    out.push({m, stage, toBuffer, toFunds: monthly - toBuffer, buffer});
+  }
+  return out;
+}
+const fvMonthly = (monthly, rate, n) => { const i = Math.pow(1 + rate, 1 / 12) - 1; return monthly * (Math.pow(1 + i, n) - 1) / i * (1 + i); };
+
+// ---- shared chart pieces
+function frame(el, height, aria) {
+  el.replaceChildren();
+  const w = Math.max(el.clientWidth - 2 * parseFloat(getComputedStyle(el).paddingLeft || 0), 220);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${w} ${height}`).attr('width', '100%').attr('role', 'img').attr('aria-label', aria).attr('tabindex', 0);
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; el.append(tip);
+  return {svg, w, tip, pad: parseFloat(getComputedStyle(el).paddingLeft || 0)};
+}
+function textWidth(svg, strings) {
+  const g = svg.append('g'); let w = 0;
+  for (const s of strings) w = Math.max(w, g.append('text').text(s).node().getComputedTextLength());
+  g.remove(); return w;
+}
+function tipRows(tip, head, rows) {
+  tip.replaceChildren();
+  const h = document.createElement('div'); h.className = 'head'; h.textContent = head; tip.append(h);
+  for (const [color, value, name, shape] of rows) {
+    const r = document.createElement('div'); r.className = 'row';
+    if (color) { const k = document.createElement('span'); k.className = 'key ' + (shape || 'line'); k.style.background = color; k.style.marginRight = '0'; r.append(k); }
+    const v = document.createElement('strong'); v.textContent = value; r.append(v);
+    const n = document.createElement('span'); n.className = 'name'; n.textContent = name; r.append(n);
+    tip.append(r);
+  }
+}
+function placeTip(f, xPx, top) {
+  f.tip.hidden = false;
+  const tw = f.tip.offsetWidth;
+  let left = f.pad + xPx + 12;
+  if (left + tw > f.pad + f.w) left = f.pad + xPx - tw - 12;
+  f.tip.style.left = Math.max(4, left) + 'px'; f.tip.style.top = (f.pad + top) + 'px';
+}
+function keyNav(svg, n, getAt, show, hide) {
+  svg.on('keydown', (ev) => {
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); const at = getAt(); show(at < 0 ? n - 1 : Math.max(0, Math.min(n - 1, at + (ev.key === 'ArrowRight' ? 1 : -1)))); }
+    else if (ev.key === 'Escape') hide();
+  }).on('focus', () => show(n - 1)).on('blur', hide);
+}
+function gridAndY(g, y, ticks, x0, x1, fmt) {
+  g.selectAll('line.grid').data(ticks).join('line').attr('x1', x0).attr('x2', x1).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).style('stroke', (v) => (v === 0 ? V('line') : V('grid'))).style('stroke-width', 1);
+  g.selectAll('text.yt').data(ticks).join('text').attr('x', x0 - 8).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').text(fmt);
+}
+
+// A line chart with one y axis in kronor, a wash under each line, and a crosshair that reads every series.
+function lineChart(el, cfg) {
+  const f = frame(el, cfg.height, cfg.aria), {svg, w} = f, rows = cfg.rows, last = rows[rows.length - 1];
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => d3.max(cfg.series, (s) => r[s.key]))]).nice(5);
+  const ticks = y.ticks(5), tickFmt = y.domain()[1] >= 10000 ? compact : (v) => num(v);
+  const showEnds = w >= 430 && cfg.ends !== false;
+  const endText = cfg.series.map((s) => s.short + ' ' + compact(last[s.key]));
+  const m = {top: 12, bottom: 26, left: Math.ceil(textWidth(svg, ticks.map(tickFmt))) + 10, right: showEnds ? Math.ceil(textWidth(svg, endText)) + 16 : 12};
+  const x = d3.scaleLinear().domain(d3.extent(rows, (r) => r.x)).range([m.left, w - m.right]);
+  y.range([cfg.height - m.bottom, m.top]);
+  const g = svg.append('g');
+  gridAndY(g, y, ticks, m.left, w - m.right, tickFmt);
+  g.selectAll('text.xt').data(cfg.xTicks(w - m.left - m.right)).join('text').attr('x', (d) => x(d)).attr('y', cfg.height - 6).attr('text-anchor', 'middle').text(cfg.xFmt);
+  cfg.series.forEach((s, k) => {
+    const below = cfg.series[k + 1];
+    g.append('path').attr('d', d3.area().x((r) => x(r.x)).y0((r) => y(below ? Math.min(r[below.key], r[s.key]) : 0)).y1((r) => y(r[s.key]))(rows)).style('fill', s.color).style('opacity', 0.13);
+  });
+  cfg.series.forEach((s) => {
+    g.append('path').attr('d', d3.line().x((r) => x(r.x)).y((r) => y(r[s.key]))(rows)).style('fill', 'none').style('stroke', s.color).style('stroke-width', 2).style('stroke-linejoin', 'round').style('stroke-linecap', 'round');
+    g.append('circle').attr('cx', x(last.x)).attr('cy', y(last[s.key])).attr('r', 4).style('fill', s.color).style('stroke', V('panel')).style('stroke-width', 2);
+  });
+  if (showEnds) {
+    const ends = cfg.series.map((s, i) => ({text: endText[i], y: y(last[s.key])})).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 16) { const mid = (ends[i].y + ends[i - 1].y) / 2; ends[i - 1].y = mid - 8; ends[i].y = mid + 8; }
+    g.selectAll('text.end').data(ends).join('text').attr('x', x(last.x) + 9).attr('y', (d) => d.y).attr('dy', '0.32em').style('fill', V('ink')).text((d) => d.text);
+  }
+  const cross = g.append('line').attr('y1', m.top).attr('y2', cfg.height - m.bottom).style('stroke', V('muted')).style('stroke-width', 1).attr('visibility', 'hidden');
+  const dots = cfg.series.map((s) => g.append('circle').attr('r', 4).style('fill', s.color).style('stroke', V('panel')).style('stroke-width', 2).attr('visibility', 'hidden'));
+  const nearest = d3.bisector((r) => r.x).center; let at = -1;
+  const show = (i) => {
+    at = i; const r = rows[i];
+    cross.attr('x1', x(r.x)).attr('x2', x(r.x)).attr('visibility', 'visible');
+    dots.forEach((d, k) => d.attr('cx', x(r.x)).attr('cy', y(r[cfg.series[k].key])).attr('visibility', 'visible'));
+    tipRows(f.tip, cfg.head(r), cfg.series.map((s) => [s.color, kr(r[s.key]), s.label]).concat(cfg.extra ? [cfg.extra(r)] : []));
+    placeTip(f, x(r.x), m.top);
+  };
+  const hide = () => { at = -1; cross.attr('visibility', 'hidden'); dots.forEach((d) => d.attr('visibility', 'hidden')); f.tip.hidden = true; };
+  const point = (ev) => show(nearest(rows, x.invert(d3.pointer(ev, svg.node())[0])));
+  svg.append('rect').attr('x', m.left - 6).attr('y', 0).attr('width', Math.max(0, w - m.left - m.right) + 12).attr('height', cfg.height).style('fill', 'transparent').on('pointermove', point).on('pointerdown', point).on('pointerleave', hide);
+  keyNav(svg, rows.length, () => at, show, hide);
+}
+
+// Bars on a band scale, optionally stacked in two parts, with a hover tooltip per bar.
+function barChart(el, cfg) {
+  const f = frame(el, cfg.height, cfg.aria), {svg, w} = f, rows = cfg.rows;
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => d3.sum(cfg.parts, (p) => r[p.key]))]).nice(4);
+  const ticks = y.ticks(4), tickFmt = y.domain()[1] >= 10000 ? compact : (v) => num(v);
+  const m = {top: cfg.topRoom || 14, bottom: 26, left: Math.ceil(textWidth(svg, ticks.map(tickFmt))) + 10, right: 6};
+  const x = d3.scaleBand().domain(rows.map((r) => r.id)).range([m.left, w - m.right]).paddingInner(0.3).paddingOuter(0.15);
+  y.range([cfg.height - m.bottom, m.top]);
+  const g = svg.append('g');
+  gridAndY(g, y, ticks, m.left, w - m.right, tickFmt);
+  const every = Math.max(1, Math.ceil(rows.length / Math.max(2, Math.floor((w - m.left - m.right) / 46))));
+  g.selectAll('text.xt').data(rows.filter((r, i) => i % every === 0)).join('text').attr('x', (r) => x(r.id) + x.bandwidth() / 2).attr('y', cfg.height - 6).attr('text-anchor', 'middle').text(cfg.xFmt);
+  const bw = Math.min(24, x.bandwidth()), cx = (r) => x(r.id) + x.bandwidth() / 2;
+  const groups = [];
+  rows.forEach((r) => {
+    let base = 0; const live = cfg.parts.filter((p) => r[p.key] > 0), marks = [];
+    live.forEach((p, k) => {
+      const y0 = y(base) - (k > 0 ? 2 : 0), y1 = y(base + r[p.key]), top = k === live.length - 1, rad = top ? Math.min(4, bw / 2, Math.max(0, y0 - y1)) : 0, x0 = cx(r) - bw / 2;
+      if (y0 - y1 > 0.5) marks.push(g.append('path').attr('d', `M${x0},${y0}V${y1 + rad}Q${x0},${y1} ${x0 + rad},${y1}H${x0 + bw - rad}Q${x0 + bw},${y1} ${x0 + bw},${y1 + rad}V${y0}Z`).style('fill', p.color));
+      base += r[p.key];
+    });
+    groups.push(marks);
+  });
+  (cfg.labels || []).forEach((l) => g.append('text').attr('x', cx(l.row)).attr('y', y(d3.sum(cfg.parts, (p) => l.row[p.key])) - 6).attr('text-anchor', 'middle').style('fill', V('ink')).text(l.text));
+  (cfg.spans || []).forEach((s) => {
+    const xa = x(s.from.id), xb = x(s.to.id) + x.bandwidth();
+    g.append('line').attr('x1', xa).attr('x2', xb).attr('y1', 14).attr('y2', 14).style('stroke', V('muted')).style('stroke-width', 1);
+    if (textWidth(svg, [s.text]) <= xb - xa + 6) g.append('text').attr('x', (xa + xb) / 2).attr('y', 9).attr('text-anchor', 'middle').text(s.text);
+  });
+  let at = -1;
+  const show = (i) => { at = i; groups.forEach((ms, k) => ms.forEach((mk) => mk.style('opacity', k === i ? 1 : 0.45))); tipRows(f.tip, cfg.head(rows[i]), cfg.tip(rows[i])); placeTip(f, cx(rows[i]), m.top); };
+  const hide = () => { at = -1; groups.forEach((ms) => ms.forEach((mk) => mk.style('opacity', 1))); f.tip.hidden = true; };
+  g.selectAll('rect.hit').data(rows).join('rect').attr('x', (r) => x(r.id) - (x.step() - x.bandwidth()) / 2).attr('y', 0).attr('width', x.step()).attr('height', cfg.height - m.bottom).style('fill', 'transparent')
+    .on('pointermove', (ev, r) => show(rows.indexOf(r))).on('pointerdown', (ev, r) => show(rows.indexOf(r))).on('pointerleave', hide);
+  keyNav(svg, rows.length, () => at, show, hide);
+}
+
+// ---- drawing everything from the three sliders
+const EXAMPLE_PRICES = [100, 90, 80, 85, 95, 105];
+function render() {
+  const s = state(), p = plan(s.monthly, s.saved, 24), first = p[0];
+  $('out-monthly').textContent = kr(s.monthly); $('out-saved').textContent = kr(s.saved); $('out-rate').textContent = pct(s.rate);
+  document.querySelectorAll('[data-out="monthly"]').forEach((e) => { e.textContent = kr(s.monthly); });
+
+  // step 1: the flow
+  $('fl-living').textContent = kr(SALARY - s.monthly); $('fl-buffer').textContent = kr(first.toBuffer); $('fl-isk').textContent = kr(first.toFunds);
+  ['fl-us', 'fl-se', 'fl-in'].forEach((id, k) => { $(id).textContent = kr(first.toFunds * SPLIT[k]); });
+  $('cap-flow').textContent = first.stage === 1 ? `The first month of the plan. With ${kr(s.saved)} saved so far, everything goes to the buffer until it holds ${kr(STAGE1)}. The funds start after that.`
+    : first.stage === 2 ? `The first month of the plan. With ${kr(s.saved)} saved so far, the amount is shared between the buffer and the funds until the buffer holds ${kr(FULL)}.`
+    : `The first month of the plan. The buffer is already full, so the whole amount goes to the funds.`;
+
+  // step 2: the staged plan
+  const long = plan(s.monthly, s.saved, 600), m1 = long.findIndex((r) => r.buffer >= STAGE1) + 1, m2 = long.findIndex((r) => r.buffer >= FULL) + 1;
+  const spans = [1, 2, 3].map((st) => { const rs = p.filter((r) => r.stage === st); return rs.length ? {from: rs[0], to: rs[rs.length - 1], text: 'Stage ' + st} : null; }).filter(Boolean).map((sp) => ({from: {id: sp.from.m}, to: {id: sp.to.m}, text: sp.text}));
+  barChart($('chart-plan'), {height: 250, topRoom: 30, aria: 'Bar chart of where each month\'s saving goes over the first 24 months, split between the buffer and the funds',
+    rows: p.map((r) => ({...r, id: r.m})), parts: [{key: 'toBuffer', color: V('buffer')}, {key: 'toFunds', color: V('growth')}], xFmt: (r) => r.m, spans,
+    head: (r) => `Month ${r.m}, stage ${r.stage}`, tip: (r) => [[V('buffer'), kr(r.toBuffer), 'to the buffer', 'box'], [V('growth'), kr(r.toFunds), 'to the funds', 'box'], [null, kr(r.buffer), 'in the buffer after this month']]});
+  $('cap-plan').textContent = s.saved >= FULL ? 'Your buffer is already full, so every month goes to the funds from the start.'
+    : `Months on the bottom axis. With ${kr(s.monthly)} a month and ${kr(s.saved)} saved today, the buffer ${s.saved >= STAGE1 ? 'already holds ' + kr(STAGE1) : 'reaches ' + kr(STAGE1) + ' in month ' + m1} and is full at ${kr(FULL)} in month ${m2}. From then on the whole amount goes to the funds.`;
+
+  // step 4: compounding
+  const comp = d3.range(0, 361).map((n) => ({x: n / 12, worth: n ? fvMonthly(s.monthly, s.rate, n) : 0, paid: s.monthly * n}));
+  lineChart($('chart-compound'), {height: 300, rows: comp, aria: 'Line chart over 30 years of what the account is worth against what was paid in',
+    series: [{key: 'worth', label: 'worth', short: 'Worth', color: V('growth')}, {key: 'paid', label: 'paid in', short: 'Paid in', color: V('paid')}],
+    xTicks: (pw) => (pw < 380 ? [0, 10, 20, 30] : [0, 5, 10, 15, 20, 25, 30]), xFmt: (d) => (d === 0 ? 'now' : d + 'y'),
+    head: (r) => (r.x < 1 ? Math.round(r.x * 12) + ' months' : num(r.x, r.x % 1 ? 1 : 0) + ' years'), extra: (r) => [null, kr(r.worth - r.paid), 'is growth']});
+  const end = comp[360];
+  $('cap-compound').textContent = `${kr(s.monthly)} a month for 30 years at ${pct(s.rate)} a year. You pay in ${kr(end.paid)} and the account ends at about ${kr(end.worth)}. This assumes the full amount goes to the funds every month and a steady return, which real markets never give.`;
+  const tb = $('tbl-compound').querySelector('tbody'); tb.replaceChildren();
+  [5, 10, 20, 30].forEach((yrs) => { const r = comp[yrs * 12], tr = document.createElement('tr');
+    [`${yrs} years`, kr(r.paid), kr(r.worth), Math.round(100 * (r.worth - r.paid) / r.worth) + '%'].forEach((t) => { const td = document.createElement('td'); td.textContent = t; tr.append(td); }); tb.append(tr); });
+
+  // step 5: falling prices
+  const ex = EXAMPLE_PRICES.map((price, i) => ({id: i + 1, x: i + 1, price, units: s.monthly / price}));
+  const lo = ex.reduce((a, b) => (b.price < a.price ? b : a)), hi = ex.reduce((a, b) => (b.price > a.price ? b : a));
+  lineChart($('chart-price'), {height: 170, rows: ex, ends: false, aria: 'Line chart of the unit price over six months, falling from 100 to 80 kronor and recovering to 105',
+    series: [{key: 'price', label: 'per unit', short: 'Price', color: V('buffer')}], xTicks: () => [1, 2, 3, 4, 5, 6], xFmt: (d) => 'M' + d, head: (r) => 'Month ' + r.x});
+  barChart($('chart-units'), {height: 170, topRoom: 22, aria: 'Bar chart of units bought each month with the same payment; the most units are bought in the month with the lowest price',
+    rows: ex, parts: [{key: 'units', color: V('growth')}], xFmt: (r) => 'M' + r.id, labels: [{row: lo, text: num(lo.units, 1)}, {row: hi, text: num(hi.units, 1)}],
+    head: (r) => 'Month ' + r.id, tip: (r) => [[V('growth'), num(r.units, 1) + ' units', 'bought', 'box'], [null, r.price + ' kr', 'price per unit']]});
+  const units = d3.sum(ex, (r) => r.units), paid = s.monthly * ex.length;
+  $('cap-dip').textContent = `M1 to M6 are the six months. The price averaged ${num(d3.mean(ex, (r) => r.price), 2)} kr, but you paid ${num(paid / units, 2)} kr per unit on average, because the cheap months bought more. After six payments of ${kr(s.monthly)} you hold ${num(units, 1)} units worth ${kr(units * 105)}, against ${kr(paid)} paid in.`;
+
+  // step 6: real history, scaled from the 5,000 kr a month backtest
+  const k = s.monthly / 5000, hist = HISTORY.map(([ym, value, invested], i) => ({x: i, ym, worth: value * k, paid: invested * k}));
+  const label = (ym) => new Date(ym + '-15').toLocaleDateString('en-GB', {month: 'short', year: 'numeric'});
+  const yearTicks = (rows, step) => rows.filter((r) => r.ym.endsWith('-01') && (+r.ym.slice(0, 4)) % step === 0).map((r) => r.x);
+  const series = [{key: 'worth', label: 'worth', short: 'Worth', color: V('growth')}, {key: 'paid', label: 'paid in', short: 'Paid in', color: V('paid')}];
+  const early = hist.slice(0, 48);
+  lineChart($('chart-early'), {height: 240, rows: early, ends: false, series, aria: 'Line chart of the first four years from 2007: the account was worth less than had been paid in through late 2008 and early 2009',
+    xTicks: () => yearTicks(early, 1), xFmt: (d) => hist[d].ym.slice(0, 4), head: (r) => label(r.ym), extra: (r) => [null, (r.worth >= r.paid ? '+' : '-') + kr(Math.abs(r.worth - r.paid)), 'against paid in']});
+  lineChart($('chart-history'), {height: 240, rows: hist, ends: false, series, aria: 'Line chart of all twenty years from 2007: the account value pulls far above the amount paid in',
+    xTicks: (pw) => yearTicks(hist, pw < 300 ? 8 : 4), xFmt: (d) => hist[d].ym.slice(0, 4), head: (r) => label(r.ym), extra: (r) => [null, (r.worth >= r.paid ? '+' : '-') + kr(Math.abs(r.worth - r.paid)), 'against paid in']});
+  const worst = hist.reduce((a, b) => (b.worth - b.paid < a.worth - a.paid ? b : a)), lastH = hist[hist.length - 1];
+  $('cap-real').textContent = `At the low point in ${label(worst.ym)} the account was worth ${kr(worst.worth)} against ${kr(worst.paid)} paid in. Whoever kept paying ${kr(s.monthly)} a month ended ${label(lastH.ym)} with ${kr(lastH.worth)} from ${kr(lastH.paid)} paid in.`;
+}
+['in-monthly', 'in-saved', 'in-rate'].forEach((id) => $(id).addEventListener('input', render));
+let resizeTimer; window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 120); });
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(render);
+render();
+</script>
+</body>
+</html>
